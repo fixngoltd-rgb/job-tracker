@@ -305,6 +305,18 @@ html[data-theme="dark"] .new-tag { color:#93c5fd; background:#1e3a5f; }
 .comment-text { font-size:0.88rem; line-height:1.5; white-space:pre-wrap; }
 .no-comments { color:var(--muted2); font-size:0.88rem; text-align:center; padding:20px 0; }
 
+.jf-stage-pick { display:flex; gap:6px; align-items:center; margin:2px 0 8px; flex-wrap:wrap; }
+.jf-stage-pick .jf-stage-label { font-size:0.78rem; font-weight:700; color:var(--muted); margin-right:2px; }
+.jf-stage-btn { border:2px solid var(--border); background:transparent; color:var(--muted); border-radius:999px; padding:4px 14px; font-size:0.82rem; font-weight:700; cursor:pointer; }
+.jf-stage-btn.on-before { background:#ea580c; border-color:#ea580c; color:#fff; }
+.jf-stage-btn.on-after { background:#16a34a; border-color:#16a34a; color:#fff; }
+.jf-stage-btn.on-other { background:#475569; border-color:#475569; color:#fff; }
+.jf-stage-tag { position:absolute; left:4px; top:4px; z-index:3; display:flex; gap:2px; }
+.jf-stage-tag button { border:none; border-radius:4px; font-size:0.6rem; font-weight:800; padding:1px 5px; cursor:pointer; background:rgba(15,23,42,0.65); color:#fff; line-height:1.4; }
+.jf-stage-tag button.cur-before { background:#ea580c; }
+.jf-stage-tag button.cur-after { background:#16a34a; }
+.jf-stage-tag button.cur-other { background:#475569; }
+.jf-pending .preview-item .jf-pend-stage { position:absolute; left:3px; bottom:3px; font-size:0.6rem; font-weight:800; color:#fff; border-radius:4px; padding:1px 6px; }
 .jf-thumb {
   position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden;
   border:1px solid var(--border); cursor:pointer; background:var(--s3);
@@ -744,6 +756,12 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
 
         <div class="detail-field" id="jf-dropzone" ondragover="jfDragOver(event)" ondragleave="jfDragLeave(event)" ondrop="jfDrop(event)" style="border:2px dashed transparent;border-radius:10px;padding:6px;transition:border-color .12s,background .12s;">
           <label>Files &amp; Images</label>
+          <div class="jf-stage-pick" id="jf-stage-pick">
+            <span class="jf-stage-label">Upload as:</span>
+            <button type="button" class="jf-stage-btn" data-stage="before" onclick="jfSetStage('before')">Before</button>
+            <button type="button" class="jf-stage-btn" data-stage="after" onclick="jfSetStage('after')">After</button>
+            <button type="button" class="jf-stage-btn" data-stage="other" onclick="jfSetStage('other')">Other</button>
+          </div>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
             <input type="file" id="d-file-input" multiple accept=".jpg,.jpeg,.png,.heic,.heif,.pdf,.mp4,.mov,.webm" onchange="jfOnPick(event)" style="display:none;">
             <button class="btn" type="button" onclick="document.getElementById('d-file-input').click()" style="white-space:nowrap;">Choose files</button>
@@ -3510,12 +3528,19 @@ async function loadJobFiles(jobId){
       </div>`;
     }).join('');
   }
-  if(imgs.length){
-    html += head('Photos', imgs.length) + `<div style="${gridStyle}">` + imgs.map(f => thumb(f, `<img src="${escHtml(f.file_url)}" alt="${escHtml(f.file_name)}">`)).join('') + '</div>';
-  }
-  if(vids.length){
-    html += head('Videos', vids.length) + `<div style="${gridStyle}">` + vids.map(f => thumb(f, `<video src="${escHtml(f.file_url)}#t=0.5" preload="metadata" muted playsinline></video><span class="play-btn"></span>`)).join('') + '</div>';
-  }
+  // photos and videos grouped Before / After / Other (older uploads with no stage land in Other)
+  const stageOf = f => (f.stage === 'before' || f.stage === 'after') ? f.stage : 'other';
+  const stageTag = f => { const cur = stageOf(f); return `<div class="jf-stage-tag" onclick="event.stopPropagation()">` + ['before','after','other'].map(k => `<button type="button" class="${cur === k ? 'cur-' + k : ''}" onclick="event.stopPropagation();setJobFileStage('${f.id}','${k}')" title="Move to ${JF_STAGE_NAMES[k]}">${k === 'before' ? 'B' : k === 'after' ? 'A' : 'O'}</button>`).join('') + '</div>'; };
+  const media = [...imgs.map(f => ({ f, vid: false })), ...vids.map(f => ({ f, vid: true }))];
+  ['before','after','other'].forEach(k => {
+    const grp = media.filter(m => stageOf(m.f) === k);
+    if(!grp.length && k === 'other') return;
+    html += head(JF_STAGE_NAMES[k] + (k === 'other' ? ' photos and videos' : ' photos'), grp.length);
+    if(!grp.length){ html += '<div style="color:var(--muted2);font-size:0.82rem;margin-bottom:6px;">None yet.</div>'; return; }
+    html += `<div style="${gridStyle}">` + grp.map(m => thumb(m.f, (m.vid
+      ? `<video src="${escHtml(m.f.file_url)}#t=0.5" preload="metadata" muted playsinline></video><span class="play-btn"></span>`
+      : `<img src="${escHtml(m.f.file_url)}" alt="${escHtml(m.f.file_name)}">`) + stageTag(m.f))).join('') + '</div>';
+  });
   grid.innerHTML = html;
 }
 
@@ -3528,6 +3553,19 @@ async function deleteJobFile(fileId){
 
 const JF_ALLOWED_EXT = ['jpg','jpeg','png','pdf','mp4','mov','webm'];
 let JF_UPLOADING = false;
+let JF_STAGE = 'other';   // what the next picked / dropped / pasted files will be uploaded as
+const JF_STAGE_COLOURS = { before: '#ea580c', after: '#16a34a', other: '#475569' };
+const JF_STAGE_NAMES = { before: 'Before', after: 'After', other: 'Other' };
+function jfSetStage(st){
+  JF_STAGE = st;
+  document.querySelectorAll('#jf-stage-pick .jf-stage-btn').forEach(b => { b.className = 'jf-stage-btn' + (b.dataset.stage === st ? ' on-' + st : ''); });
+}
+document.addEventListener('DOMContentLoaded', () => jfSetStage(JF_STAGE));
+async function setJobFileStage(fileId, stage){
+  const { error } = await supabaseClient.from('job_files').update({ stage }).eq('id', fileId);
+  if(error){ alert('Failed to move file: ' + error.message); return; }
+  loadJobFiles(currentDetailId);
+}
 async function uploadFilesToJob(fileList){
   if(!currentDetailId || JF_UPLOADING) return false;
   const all = Array.from(fileList || []);
@@ -3545,7 +3583,7 @@ async function uploadFilesToJob(fileList){
         const { error: ue } = await supabaseClient.storage.from('job-files').upload(filePath, file);
         if(ue) throw ue;
         const { data: urlData } = supabaseClient.storage.from('job-files').getPublicUrl(filePath);
-        const { error: de } = await supabaseClient.from('job_files').insert([{ job_id: jobId, file_name: file.name, file_url: urlData.publicUrl, mime_type: file.type || null }]);
+        const { error: de } = await supabaseClient.from('job_files').insert([{ job_id: jobId, file_name: file.name, file_url: urlData.publicUrl, mime_type: file.type || null, stage: file._stage || 'other' }]);
         if(de) throw de;
       } catch(e){ failed++; }
       done++;
@@ -3574,6 +3612,7 @@ function jfAddPending(fileList){
   for(const f of all){
     if(!JF_ALLOWED_EXT.includes(jfExt(f))){ skipped++; continue; }
     if(JF_PENDING.some(p => p.name === f.name && p.size === f.size && p.lastModified === f.lastModified)) continue;
+    f._stage = JF_STAGE;
     JF_PENDING.push(f);
   }
   const st = document.getElementById('jf-status');
@@ -3589,13 +3628,15 @@ function jfRenderPending(){
   box.querySelectorAll('img[data-obj]').forEach(i => URL.revokeObjectURL(i.dataset.obj));
   box.innerHTML = JF_PENDING.map((f, idx) => {
     const ext = jfExt(f);
+    const stg = f._stage || 'other';
+    const badge = `<span class="jf-pend-stage" style="background:${JF_STAGE_COLOURS[stg]};">${JF_STAGE_NAMES[stg]}</span>`;
     const x = `<button class="preview-remove" type="button" onclick="event.stopPropagation();jfRemovePending(${idx})" title="Remove">&times;</button>`;
     if(['jpg','jpeg','png'].includes(ext)){
       const url = URL.createObjectURL(f);
-      return `<div class="preview-item" title="${escHtml(f.name)}"><img src="${url}" data-obj="${url}">${x}</div>`;
+      return `<div class="preview-item" title="${escHtml(f.name)}"><img src="${url}" data-obj="${url}">${x}${badge}</div>`;
     }
     const icon = ext === 'pdf' ? '📄' : '🎬';
-    return `<div class="preview-item" title="${escHtml(f.name)}"><span class="file-icon">${icon}</span><div class="file-label">${escHtml(f.name)}</div>${x}</div>`;
+    return `<div class="preview-item" title="${escHtml(f.name)}"><span class="file-icon">${icon}</span><div class="file-label">${escHtml(f.name)}</div>${x}${badge}</div>`;
   }).join('');
   if(bar){ bar.style.display = JF_PENDING.length ? 'flex' : 'none'; }
   const cnt = document.getElementById('jf-pending-count'); if(cnt) cnt.textContent = JF_PENDING.length + ' file' + (JF_PENDING.length === 1 ? '' : 's') + ' ready to upload';
