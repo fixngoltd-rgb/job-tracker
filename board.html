@@ -2249,7 +2249,7 @@ function openDetail(id){
   const isQuotedAlready = j.quote_needed && j.quoted && j.status !== 'cancelled';
   const invNoteEl = document.getElementById('ns-invoice-note-box');
   if(invNoteEl){
-    const showNote = !!(isAdminUser() && (inAwaitingCompletion || inAwaitingInvoice));
+    const showNote = !!isAdminUser();   // admins can write an invoicing note on any job, whatever column it is in
     invNoteEl.style.display = showNote ? 'block' : 'none';
     const nb = document.getElementById('ns-invoice-note-body'); if(nb) nb.style.display = 'none';
     const nt = document.getElementById('ns-invoice-note-text'); if(nt) nt.value = j.invoicing_note || '';
