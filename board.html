@@ -1104,7 +1104,7 @@ function renderTechList(){
   const q = (document.getElementById('tech-search')?.value || '').toLowerCase();
   let filtered = technicians.filter(t => {
     if(!q) return true;
-    return [t.name, t.phone, t.specialty, t.areas, t.notes].some(v => (v||'').toLowerCase().includes(q));
+    return [t.name, t.business_name, t.phone, t.specialty, t.areas, t.postcodes, t.notes].some(v => (v||'').toLowerCase().includes(q));
   });
   filtered.sort((a,b) => (a.name||'').localeCompare(b.name||''));
 
@@ -1117,8 +1117,10 @@ function renderTechList(){
     <div style="border:1px solid var(--border);border-radius:10px;padding:14px;">
       ${t.specialty ? `<span style="font-size:0.72rem;font-weight:700;background:#e0e7ff;color:#3730a3;padding:3px 8px;border-radius:10px;">${escHtml(t.specialty)}</span>` : ''}
       <div style="font-weight:700;font-size:1rem;margin:6px 0 4px;">${escHtml(t.name)}</div>
+      ${t.business_name && t.business_name !== t.name ? `<div style="font-size:0.85rem;color:var(--muted);">🏢 ${escHtml(t.business_name)}</div>` : ''}
       ${t.phone ? `<div style="font-size:0.85rem;color:var(--muted);">📞 <a href="tel:${escHtml(t.phone)}" style="color:var(--accent);">${escHtml(t.phone)}</a></div>` : ''}
       ${t.areas ? `<div style="font-size:0.85rem;color:var(--muted);">📍 ${escHtml(t.areas)}</div>` : ''}
+      ${t.postcodes ? `<div style="font-size:0.85rem;color:var(--muted);">📮 ${escHtml(t.postcodes)}</div>` : ''}
       ${t.notes ? `<div style="font-size:0.8rem;color:var(--muted2);font-style:italic;margin-top:4px;">${escHtml(t.notes)}</div>` : ''}
       ${CURRENT_USER && CURRENT_USER.role === 'admin' ? `
       <div style="display:flex;gap:8px;margin-top:10px;">
@@ -1132,7 +1134,7 @@ function renderTechList(){
 function openAddTechModal(){
   editingTechId = null;
   document.getElementById('tech-form-title').textContent = 'New Technician';
-  ['t-name','t-phone','t-specialty','t-areas','t-notes'].forEach(id => document.getElementById(id).value = '');
+  ['t-name','t-business','t-phone','t-specialty','t-areas','t-postcodes','t-notes'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('tech-form-overlay').style.display = 'flex';
 }
 
@@ -1142,9 +1144,11 @@ function openEditTechModal(id){
   editingTechId = id;
   document.getElementById('tech-form-title').textContent = 'Edit Technician';
   document.getElementById('t-name').value = t.name || '';
+  document.getElementById('t-business').value = t.business_name || '';
   document.getElementById('t-phone').value = t.phone || '';
   document.getElementById('t-specialty').value = t.specialty || '';
   document.getElementById('t-areas').value = t.areas || '';
+  document.getElementById('t-postcodes').value = t.postcodes || '';
   document.getElementById('t-notes').value = t.notes || '';
   document.getElementById('tech-form-overlay').style.display = 'flex';
 }
@@ -1155,14 +1159,23 @@ function closeTechFormModal(){
 }
 
 async function saveTechnician(){
-  const name = document.getElementById('t-name').value.trim();
-  if(!name){ alert('Please provide a technician name.'); return; }
+  // Nothing is required. The list needs something to show, so a blank name falls back
+  // to the business name, then the phone number. A completely empty form is not saved.
+  const nameIn = document.getElementById('t-name').value.trim();
+  const business = document.getElementById('t-business').value.trim();
+  const phone = document.getElementById('t-phone').value.trim();
+  const name = nameIn || business || phone;
+  if(!name){ alert('Fill in at least a name, business name or phone number.'); return; }
+  const postcodes = document.getElementById('t-postcodes').value
+    .split(',').map(x => x.trim().toUpperCase()).filter(Boolean).join(', ');
 
   const dbData = {
     name: name,
-    phone: document.getElementById('t-phone').value.trim() || null,
+    business_name: business || null,
+    phone: phone || null,
     specialty: document.getElementById('t-specialty').value.trim() || null,
     areas: document.getElementById('t-areas').value.trim() || null,
+    postcodes: postcodes || null,
     notes: document.getElementById('t-notes').value.trim() || null
   };
 
@@ -1491,12 +1504,8 @@ function applyRoleUI(){
     }
   }
 
-  // Adding/editing/removing technicians stays an admin task; employees can still
-  // view the list, see contact details, and pick a technician on a job.
-  if(!isAdmin){
-    const addTechBtn = document.getElementById('add-tech-btn');
-    if(addTechBtn) addTechBtn.remove();
-  }
+  // Any employee can add a technician. Editing and removing stay admin only (the
+  // database allows inserts for any active user, updates and deletes for admins).
 }
 
 async function init(){
@@ -4196,10 +4205,12 @@ init();
     <div style="padding:22px 26px;">
       <div class="detail-field"><label>Name</label><input class="field-input" id="t-name" placeholder="Technician name"></div>
       <div class="field-row">
+        <div class="detail-field"><label>Business name</label><input class="field-input" id="t-business" placeholder="e.g. JD Plumbing and Heating"></div>
         <div class="detail-field"><label>Phone</label><input class="field-input" id="t-phone" placeholder="+44..."></div>
-        <div class="detail-field"><label>Specialty</label><input class="field-input" id="t-specialty" placeholder="e.g. Plumber"></div>
       </div>
-      <div class="detail-field"><label>Areas Covered</label><input class="field-input" id="t-areas" placeholder="e.g. Leeds, Bolton"></div>
+      <div class="detail-field"><label>Specialty</label><input class="field-input" id="t-specialty" placeholder="e.g. Plumber"></div>
+      <div class="detail-field"><label>City / area</label><input class="field-input" id="t-areas" placeholder="e.g. Leeds, Bolton"></div>
+      <div class="detail-field"><label>Postcodes (separated by commas)</label><input class="field-input" id="t-postcodes" placeholder="e.g. LS10, LS11, BL3"></div>
       <div class="detail-field"><label>Notes</label><textarea class="field-input" id="t-notes" rows="2"></textarea></div>
     </div>
     <div class="save-row">
