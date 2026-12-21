@@ -7,7 +7,7 @@ self.addEventListener('push', event => {
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: 'Fix & Go', body: event.data ? event.data.text() : '' }; }
   event.waitUntil(self.registration.showNotification(data.title || 'Fix & Go', {
     body: data.body || '',
-    tag: data.job_id ? 'job-' + data.job_id : undefined,
+    tag: 'n-' + Date.now(),
     data: { job_id: data.job_id || null }
   }));
 });

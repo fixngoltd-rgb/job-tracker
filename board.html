@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261221a">
+<meta name="app-build" content="20261221b">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -459,6 +459,13 @@ html[data-theme="dark"] .ad-age.bad { color:#f87171; }
 #mention-pop { display:none; position:fixed; z-index:300; background:var(--card); border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 22px rgba(0,0,0,0.2); min-width:170px; max-height:200px; overflow-y:auto; }
 #mention-pop div { padding:10px 14px; font-size:0.9rem; font-weight:600; cursor:pointer; }
 #mention-pop div.sel, #mention-pop div:hover { background:rgba(37,99,235,0.12); }
+.cm-reply-of { font-size:0.74rem; color:var(--muted2); border-left:3px solid #93c5fd; padding:2px 8px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#c-reply-bar { display:none; align-items:center; justify-content:space-between; gap:8px; font-size:0.8rem; background:rgba(37,99,235,0.08); border-left:3px solid #2563eb; border-radius:6px; padding:6px 10px; }
+#c-reply-bar button { background:none; border:none; cursor:pointer; font-size:1rem; color:var(--muted2); }
+#live-toast { position:fixed; right:16px; top:16px; z-index:99999; display:flex; flex-direction:column; gap:8px; max-width:340px; }
+#live-toast .lt { background:#111827; color:#fff; border-radius:10px; padding:10px 14px; box-shadow:0 6px 24px rgba(0,0,0,.3); cursor:pointer; font-size:0.84rem; }
+#live-toast .lt b { display:block; margin-bottom:2px; }
+#live-toast .lt button { margin-top:6px; background:#2563eb; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-weight:700; cursor:pointer; }
 .mention { color:#2563eb; font-weight:700; }
 #bottom-nav { display:none; }
 /* ===== PHONE: lighter, friendlier, thumb-reachable ===== */
@@ -903,6 +910,7 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
             <input class="field-input" id="c-author" placeholder="Your name" autocomplete="off">
             <div class="ac-suggestions" id="c-author-suggestions"></div>
           </div>
+          <div id="c-reply-bar"><span id="c-reply-txt"></span><button type="button" onclick="clearReply()" title="Cancel reply">&times;</button></div>
           <textarea class="field-input" id="c-message" placeholder="Write a message..." rows="3"></textarea>
           <div style="display:flex;align-items:center;gap:10px;">
             <input type="file" id="c-attachment" accept=".jpg,.jpeg,.png,.heic,.heif,.pdf,.doc,.docx" multiple onchange="onFilesSelected(event)" style="font-size:0.85rem;">
@@ -2754,7 +2762,7 @@ function renderNotifs(){
   document.getElementById('nt-sub').textContent = unread ? unread + ' unread' : 'All caught up';
   body.innerHTML = NOTIFS.length ? NOTIFS.map(n => `
     <div class="nt-item ${n.read ? '' : 'unread'}" onclick="openNotif('${n.id}')">
-      <div class="td-ico">${n.kind === 'mention' ? '💬' : n.kind === 'quote' ? '💷' : '📌'}</div>
+      <div class="td-ico">${n.kind === 'mention' ? '💬' : n.kind === 'reply' ? '↩️' : n.kind === 'quote' ? '💷' : '📌'}</div>
       <div class="td-main"><div class="nt-t">${escHtml(n.title)}</div>${n.body ? `<div class="nt-b">${escHtml(n.body)}</div>` : ''}<div class="nt-when">${timeAgo(n.created_at)}</div></div>
     </div>`).join('') : '<div class="td-empty">Nothing yet. You will see a message here when a job is assigned to you or someone mentions you.</div>';
   refreshPushUi();
@@ -2786,9 +2794,6 @@ async function createNotifications(rows){
   if(!rows.length || !CURRENT_USER) return;
   const { error } = await supabaseClient.from('notifications').insert(rows.map(r => Object.assign({ from_name: CURRENT_USER.name }, r)));
   if(error){ console.error('notify failed:', error.message); return; }
-  rows.forEach(r => {
-    supabaseClient.functions.invoke('send-push', { body: { user_id: r.user_id, title: r.title, body: r.body, job_id: r.job_id } }).catch(() => {});
-  });
 }
 
 async function notifyAssigned(job, assigneeName){
@@ -2851,6 +2856,40 @@ async function ensurePushSubscription(force){
   } catch(e){ console.error('push setup failed:', e); }
 }
 
+function liveToast(html, onclick, ms){
+  let box = document.getElementById('live-toast');
+  if(!box){ box = document.createElement('div'); box.id = 'live-toast'; document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'lt'; t.innerHTML = html;
+  t.onclick = () => { t.remove(); if(onclick) onclick(); };
+  box.appendChild(t);
+  setTimeout(() => t.remove(), ms || 8000);
+  return t;
+}
+let NOTIF_CH = null;
+function startNotifRealtime(){
+  try {
+    if(!CURRENT_USER || NOTIF_CH) return;
+    NOTIF_CH = supabaseClient.channel('notifs-' + CURRENT_USER.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + CURRENT_USER.id }, payload => {
+        const n = payload.new; if(!n) return;
+        if(!NOTIFS.find(x => x.id === n.id)) NOTIFS.unshift(n);
+        setBadges(NOTIFS.filter(x => !x.read).length);
+        if(document.getElementById('notif-drawer').classList.contains('open')) renderNotifs();
+        liveToast('<b>' + escHtml(n.title) + '</b>' + escHtml((n.body || '').slice(0, 120)), () => openNotif(n.id));
+      })
+      .subscribe(status => { if(status === 'SUBSCRIBED') loadNotifs(); });
+  } catch(e){ console.error('realtime failed:', e); }
+}
+function maybeAskPushPermission(){
+  try {
+    if(!pushSupported() || Notification.permission !== 'default') return;
+    const last = Number(localStorage.getItem('push-ask') || 0);
+    if(Date.now() - last < 6 * 3600 * 1000) return;
+    localStorage.setItem('push-ask', String(Date.now()));
+    setTimeout(() => liveToast('<b>Get pinged when you are mentioned or assigned a job</b>Pop-ups work even when the board is closed.<br><button onclick="event.stopPropagation();enablePush();this.closest(\'.lt\').remove()">Turn on pop-up alerts</button>', null, 30000), 2500);
+  } catch(e){}
+}
+
 async function initNotifications(){
   const isAdmin = isAdminUser();
   const md = document.getElementById('myday-btn'); if(md && isAdmin) md.remove();
@@ -2858,8 +2897,10 @@ async function initNotifications(){
   await loadUserDirectory();
   await loadNotifs();
   ensurePushSubscription(false);
+  startNotifRealtime();
+  maybeAskPushPermission();
   if(NOTIF_TIMER) clearInterval(NOTIF_TIMER);
-  NOTIF_TIMER = setInterval(() => { if(!document.hidden){ loadNotifs().then(() => { if(document.getElementById('notif-drawer').classList.contains('open')) renderNotifs(); }); } }, 45000);
+  NOTIF_TIMER = setInterval(() => { if(!document.hidden){ loadNotifs().then(() => { if(document.getElementById('notif-drawer').classList.contains('open')) renderNotifs(); }); } }, 20000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadNotifs(); });
   const q = new URLSearchParams(location.search).get('job');
   if(q && JOBS.find(j => j.id === q)) openDetail(q);
@@ -3775,6 +3816,27 @@ function jfDrop(e){
   if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) jfAddPending(e.dataTransfer.files);
 }
 
+let LAST_COMMENTS = [];
+let REPLY_TO = null;
+function replyToComment(id){
+  const c = LAST_COMMENTS.find(x => x.id === id);
+  if(!c) return;
+  REPLY_TO = { id: c.id, author: c.author };
+  const bar = document.getElementById('c-reply-bar');
+  document.getElementById('c-reply-txt').textContent = 'Replying to ' + c.author + ': ' + String(c.message).slice(0, 60);
+  bar.style.display = 'flex';
+  const ta = document.getElementById('c-message');
+  const tag = '@' + String(c.author).trim() + ' ';
+  if(ta.value.indexOf(tag) < 0) ta.value = tag + ta.value;
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function clearReply(){
+  REPLY_TO = null;
+  const bar = document.getElementById('c-reply-bar'); if(bar) bar.style.display = 'none';
+}
+
 async function loadComments(jobId){
   const { data, error } = await supabaseClient
     .from('board_comments')
@@ -3792,6 +3854,7 @@ async function loadComments(jobId){
     return;
   }
 
+  LAST_COMMENTS = data;
   const commentIds = data.map(c => c.id);
   const { data: attachData } = await supabaseClient
     .from('comment_attachments')
@@ -3818,11 +3881,13 @@ async function loadComments(jobId){
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div class="comment-author">${escHtml(c.author)}</div>
           <div style="display:flex;gap:4px;align-items:center;">
+            <button class="cm-act" onclick="replyToComment('${c.id}')" title="Reply">&#8617;<span class="cm-lbl"> Reply</span></button>
             ${canEditThisComment ? `<button class="cm-act" onclick="startEditComment('${c.id}')" title="Edit comment">&#9998;<span class="cm-lbl"> Edit</span></button>` : ''}
             ${canDeleteThisComment ? `<button class="cm-act cm-del" onclick="deleteComment('${c.id}')" title="Delete comment">&times;<span class="cm-lbl"> Delete</span></button>` : ''}
           </div>
         </div>
         <div class="comment-time">${time}</div>
+        ${(() => { const pc = c.reply_to ? data.find(x => x.id === c.reply_to) : null; return pc ? `<div class="cm-reply-of">&#8617; ${escHtml(pc.author)}: ${escHtml(String(pc.message).slice(0, 80))}</div>` : ''; })()}
         <div class="comment-text" id="comment-text-${c.id}">${escHtml(c.message).replace(/(^|\s)@([A-Za-z]+)/g, '$1<span class="mention">@$2</span>')}</div>
         ${renderAttachmentGrid(attachments, c.id)}
       </div>
@@ -3911,7 +3976,8 @@ async function addComment(){
 
   const { data: newComment, error } = await supabaseClient.from('board_comments').insert([{
     job_id: currentDetailId, author, message: fullMessage,
-    author_user_id: CURRENT_USER ? CURRENT_USER.id : null
+    author_user_id: CURRENT_USER ? CURRENT_USER.id : null,
+    reply_to: REPLY_TO ? REPLY_TO.id : null
   }]).select().single();
   if(error){ alert('Failed to post comment: ' + error.message); resetButton(); return; }
 
@@ -3930,7 +3996,8 @@ async function addComment(){
   }]);
   if(noteError){ console.error('Failed to sync comment to main tracker notes:', noteError.message); }
 
-  notifyMentions(currentDetailId, message, author);
+  // mentions, replies and push are created by the database the moment the comment is saved
+  clearReply();
   document.getElementById('c-message').value = '';
   pendingFiles = [];
   renderPreviewStrip();
