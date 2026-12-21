@@ -867,6 +867,10 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
           </select>
           <datalist id="team-names-list"></datalist>
         </div>
+        <div class="detail-field" id="d-coassign-wrap">
+          <label>Also working on this (shared job)</label>
+          <div id="d-coassign-list" style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0;font-size:0.86rem;"></div>
+        </div>
 
         <div class="field-row">
           <div class="detail-field">
@@ -1229,7 +1233,7 @@ function renderTeamGrid(){
     return;
   }
   grid.innerHTML = teamMembersList.map(t => {
-    const count = JOBS.filter(j => j.assigned_to === t.name).length;
+    const count = JOBS.filter(j => j.assigned_to === t.name || coNames(j).indexOf(t.name) >= 0).length;
     return `
       <div style="border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;cursor:pointer;position:relative;" onclick="filterByTeamMember('${escHtml(t.name)}')">
         <button onclick="event.stopPropagation();deleteTeamMember('${t.id}')" style="position:absolute;top:6px;right:8px;background:none;border:none;color:var(--muted2);cursor:pointer;font-size:0.9rem;">&times;</button>
@@ -1604,6 +1608,8 @@ async function fetchAllJobs(){
     tech: j.tech,
     tech_phone: j.tech_phone,
     assigned_to: j.assigned_to,
+    assigned_user_id: j.assigned_user_id || null,
+    co_ids: [],
     budget: j.budget,
     cost_to_us: j.cost_to_us,
     invoice_amount: j.invoice_amount,
@@ -1620,6 +1626,7 @@ async function fetchAllJobs(){
     updated_at: j.updated_at || null,
     date_completed: j.date_completed || null
   }));
+  await loadJobAssignees();
 
   // Deterministic sort: "latest added" means the real-world job date (created),
   // not when this row happened to be typed into the database. Ref number breaks
@@ -1861,9 +1868,9 @@ function getVisibleJobs(){
 
   return JOBS.filter(j => {
     if(CURRENT_USER && CURRENT_USER.role !== 'admin'){
-      if((j.assigned_to || '').trim().toLowerCase() !== CURRENT_USER.name.trim().toLowerCase()) return false;
+      if(!isMyJob(j)) return false;
     }
-    if(teamF && j.assigned_to !== teamF) return false;
+    if(teamF && j.assigned_to !== teamF && coNames(j).indexOf(teamF) < 0) return false;
     if(q){
       const haystack = [j.ref, j.address, j.tenant, j.tech, j.assigned_to, j.title, j.description]
         .filter(Boolean).join(' ').toLowerCase();
@@ -2240,8 +2247,7 @@ async function onDrop(e, colKey){
 function openDetail(id){
   const j = JOBS.find(x => x.id === id);
   if(!j) return;
-  if(CURRENT_USER && CURRENT_USER.role !== 'admin' &&
-     (j.assigned_to || '').trim().toLowerCase() !== CURRENT_USER.name.trim().toLowerCase()){
+  if(CURRENT_USER && CURRENT_USER.role !== 'admin' && !isMyJob(j)){
     alert('This job is not assigned to you.');
     return;
   }
@@ -2310,6 +2316,7 @@ function openDetail(id){
     const assignReadonly = document.getElementById('d-assigned-readonly');
     if(assignReadonly) assignReadonly.textContent = j.assigned_to || 'Unassigned';
   }
+  renderCoAssign(j);
   document.getElementById('d-budget').value = j.budget != null ? j.budget : 200;
   document.getElementById('d-cost').value = j.cost_to_us != null ? j.cost_to_us : '';
   const invAmountEl = document.getElementById('d-invoice-amount');
@@ -2329,7 +2336,7 @@ function openDetail(id){
   document.getElementById('sb-address').textContent = j.address || '—';
   document.getElementById('sb-tenant').textContent = j.tenant || '—';
   document.getElementById('sb-tech').textContent = j.tech || 'Unassigned';
-  document.getElementById('sb-assigned').textContent = j.assigned_to || 'Unassigned';
+  document.getElementById('sb-assigned').textContent = teamLabel(j);
   document.getElementById('sb-appointment').textContent = j.scheduled_at ? (formatShortDate(j.scheduled_at) + (ukTime(j.scheduled_at) ? ' at ' + fmt12(ukTime(j.scheduled_at)) + ' UK' : '')) : 'Not set';
   document.getElementById('sb-budget').textContent = j.budget != null ? '£' + Number(j.budget).toFixed(2) : '—';
   document.getElementById('sb-cost').textContent = j.cost_to_us != null ? '£' + Number(j.cost_to_us).toFixed(2) : 'Not set';
@@ -2357,7 +2364,76 @@ function openDetail(id){
 // they carry the same external ticket ID. Every linked job is a click away.
 function canSeeJob(x){
   if(!CURRENT_USER || CURRENT_USER.role === 'admin') return true;
-  return (x.assigned_to || '').trim().toLowerCase() === CURRENT_USER.name.trim().toLowerCase();
+  return isMyJob(x);
+}
+
+/* ===== SHARED JOBS: more than one person on the same job (table job_assignees) ===== */
+// The main assignee stays in jobs.assigned_to. Anyone listed in job_assignees for the job
+// can open it, comment, add files and the work report, and edit it like the main assignee.
+async function loadJobAssignees(){
+  const { data, error } = await supabaseClient.from('job_assignees').select('job_id,user_id');
+  if(error) return; // table not there or not readable: single-assignee behaviour as before
+  const map = {};
+  (data || []).forEach(r => { (map[r.job_id] = map[r.job_id] || []).push(r.user_id); });
+  JOBS.forEach(j => { j.co_ids = map[j.id] || []; });
+}
+function isMyJob(j){
+  if(!CURRENT_USER) return false;
+  if((j.assigned_to || '').trim().toLowerCase() === CURRENT_USER.name.trim().toLowerCase()) return true;
+  return (j.co_ids || []).indexOf(CURRENT_USER.id) >= 0;
+}
+function coNames(j){
+  return (j.co_ids || []).map(id => { const u = (USER_DIR || []).find(x => x.id === id); return u ? u.name : ''; }).filter(Boolean);
+}
+function teamLabel(j){
+  const co = coNames(j);
+  return (j.assigned_to || 'Unassigned') + (co.length ? ' + ' + co.join(', ') : '');
+}
+async function renderCoAssign(j){
+  const box = document.getElementById('d-coassign-list');
+  const wrap = document.getElementById('d-coassign-wrap');
+  if(!box || !wrap) return;
+  if(!USER_DIR.length) await loadUserDirectory();
+  box.dataset.job = j.id;
+  const main = (j.assigned_to || '').trim().toLowerCase();
+  const pool = USER_DIR.filter(u => u.role !== 'admin' && u.name.trim().toLowerCase() !== main);
+  if(can('can_reassign_jobs')){
+    wrap.style.display = '';
+    box.innerHTML = pool.length ? pool.map(u =>
+      '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" value="' + u.id + '"' +
+      ((j.co_ids || []).indexOf(u.id) >= 0 ? ' checked' : '') + '> ' + escHtml(u.name) + '</label>').join('')
+      : '<span style="color:var(--muted);">No one else to add</span>';
+  } else {
+    const names = coNames(j);
+    wrap.style.display = names.length ? '' : 'none';
+    box.textContent = names.join(', ');
+  }
+}
+async function saveCoAssign(jobId, primaryName){
+  if(!can('can_reassign_jobs')) return;
+  const box = document.getElementById('d-coassign-list');
+  if(!box || box.dataset.job !== jobId) return;
+  const j = JOBS.find(x => x.id === jobId); if(!j) return;
+  const prim = (primaryName || '').trim().toLowerCase();
+  const want = Array.prototype.slice.call(box.querySelectorAll('input:checked')).map(i => i.value)
+    .filter(id => { const u = USER_DIR.find(x => x.id === id); return u && u.name.trim().toLowerCase() !== prim; });
+  const have = j.co_ids || [];
+  const add = want.filter(id => have.indexOf(id) < 0);
+  const drop = have.filter(id => want.indexOf(id) < 0);
+  if(add.length){
+    const { error } = await supabaseClient.from('job_assignees').insert(add.map(id => ({ job_id: jobId, user_id: id })));
+    if(error){ alert('Could not add the extra people: ' + error.message); return; }
+    await createNotifications(add.filter(id => id !== CURRENT_USER.id).map(id => ({
+      user_id: id, kind: 'assigned', job_id: jobId,
+      title: 'You were added to a job: ' + (j.ref || ''),
+      body: (j.title || '') + (j.address ? ' - ' + j.address : '')
+    })));
+  }
+  if(drop.length){
+    const { error } = await supabaseClient.from('job_assignees').delete().eq('job_id', jobId).in('user_id', drop);
+    if(error){ alert('Could not remove people: ' + error.message); return; }
+  }
+  j.co_ids = have.filter(id => drop.indexOf(id) < 0).concat(add);
 }
 
 /* ===== ACTION DESK: a second view of jobs that need a nudge (the main board is unchanged) ===== */
@@ -3349,6 +3425,8 @@ async function saveDetail(){
   if(assignSelForSave && j && (updates.assigned_to || '') !== prevAssignee && updates.assigned_to){
     notifyAssigned(j, updates.assigned_to);
   }
+
+  await saveCoAssign(currentDetailId, updates.assigned_to !== undefined ? updates.assigned_to : (j && j.assigned_to));
 
   closeDetail();
   render();
