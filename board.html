@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261222f">
+<meta name="app-build" content="20261222g">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -479,6 +479,9 @@ html[data-theme="dark"] .ad-age.bad { color:#f87171; }
 #today-drawer, #myday-drawer, #notif-drawer, #notes-drawer { position:fixed; top:0; right:0; bottom:0; width:430px; max-width:100vw; background:var(--bg); border-left:1px solid var(--border); z-index:100;
   transform:translateX(100%); transition:transform .2s ease; display:flex; flex-direction:column; }
 #today-drawer.open, #myday-drawer.open, #notif-drawer.open, #notes-drawer.open { transform:translateX(0); box-shadow:-4px 0 24px rgba(0,0,0,0.25); }
+.add-tenant-btn { background:none; border:1px dashed var(--border); color:var(--muted); border-radius:7px; padding:5px 12px; font-size:0.8rem; font-weight:600; cursor:pointer; font-family:'Inter',sans-serif; margin:-4px 0 12px; }
+.add-tenant-btn:hover { color:var(--text); border-color:var(--muted); }
+.et-remove { background:none; border:none; color:#dc2626; font-size:1.3rem; line-height:1; cursor:pointer; padding:0 6px; }
 #push-banner { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; padding:8px 14px; background:#e3edfd; color:#1e3a8a; font-size:0.85rem; font-weight:600; border-bottom:1px solid #bfd3f5; font-family:'Inter',sans-serif; text-align:center; }
 #push-banner button { background:#2563eb; color:#fff; border:none; border-radius:7px; padding:7px 14px; font-weight:700; font-size:0.85rem; cursor:pointer; font-family:'Inter',sans-serif; }
 html[data-theme="dark"] #push-banner { background:#1e2d4d; color:#dbeafe; border-bottom-color:#2d3f66; }
@@ -811,6 +814,8 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
           <div class="detail-field"><label>Tenant Name</label><input class="field-input" id="d-tenant-input" placeholder="Tenant name"></div>
           <div class="detail-field"><label>Tenant Phone</label><input class="field-input" id="d-tenant-phone-input" placeholder="+44..."></div>
         </div>
+        <div id="d-extra-tenants"></div>
+        <button type="button" class="add-tenant-btn" onclick="addExtraTenantRow('d-extra-tenants')">+ Add tenant</button>
         <div class="detail-field"><label>Description</label><textarea class="field-input" id="d-desc-input" rows="4" placeholder="What's the issue?"></textarea></div>
 
         <div class="detail-field" id="jf-dropzone" ondragover="jfDragOver(event)" ondragleave="jfDragLeave(event)" ondrop="jfDrop(event)" style="border:2px dashed transparent;border-radius:10px;padding:6px;transition:border-color .12s,background .12s;">
@@ -1059,6 +1064,7 @@ function openNewJobModal(){
   document.getElementById('nj-ticket-id').value = '';
   document.getElementById('nj-tenant').value = '';
   document.getElementById('nj-tenant-phone').value = '';
+  document.getElementById('nj-extra-tenants').innerHTML = '';
   document.getElementById('nj-description').value = '';
   document.getElementById('nj-status').value = 'active';
   document.getElementById('nj-priority').value = 'normal';
@@ -1118,6 +1124,7 @@ async function createJob(){
     external_job_id: document.getElementById('nj-ticket-id').value.trim() || null,
     tenant: document.getElementById('nj-tenant').value.trim() || 'Not provided',
     tenant_phone: document.getElementById('nj-tenant-phone').value.trim() || null,
+    extra_tenants: readExtraTenants('nj-extra-tenants'),
     description: document.getElementById('nj-description').value.trim() || null,
     status: document.getElementById('nj-status').value,
     priority: document.getElementById('nj-priority').value,
@@ -1649,6 +1656,7 @@ async function fetchAllJobs(){
     address: j.address,
     tenant: j.tenant,
     tenant_phone: j.tenant_phone,
+    extra_tenants: Array.isArray(j.extra_tenants) ? j.extra_tenants : [],
     description: j.description,
     status: j.status,
     scheduled_at: j.scheduled_at,
@@ -1919,7 +1927,7 @@ function getVisibleJobs(){
     }
     if(teamF && j.assigned_to !== teamF && coNames(j).indexOf(teamF) < 0) return false;
     if(q){
-      const haystack = [j.ref, j.address, j.tenant, j.tech, j.assigned_to, j.title, j.description]
+      const haystack = [j.ref, j.address, j.tenant, j.tenant_phone, (j.extra_tenants || []).map(t => (t.name || '') + ' ' + (t.phone || '')).join(' '), j.tech, j.assigned_to, j.title, j.description]
         .filter(Boolean).join(' ').toLowerCase();
       if(!haystack.includes(q)) return false;
     }
@@ -2350,6 +2358,7 @@ function openDetail(id){
   document.getElementById('d-ticket-id-input').value = j.external_job_id || '';
   document.getElementById('d-tenant-input').value = j.tenant || '';
   document.getElementById('d-tenant-phone-input').value = j.tenant_phone || '';
+  renderExtraTenants('d-extra-tenants', j.extra_tenants);
   document.getElementById('d-desc-input').value = j.description || '';
   document.getElementById('d-status').value = j.status;
   document.getElementById('d-scheduled').value = j.scheduled_at ? ukDate(j.scheduled_at) : '';
@@ -2381,7 +2390,7 @@ function openDetail(id){
   pill.textContent = j.status;
   pill.className = 'sb-status-pill sb-status-' + j.status;
   document.getElementById('sb-address').textContent = j.address || '—';
-  document.getElementById('sb-tenant').textContent = j.tenant || '—';
+  document.getElementById('sb-tenant').innerHTML = tenantsSummaryHtml(j);
   document.getElementById('sb-tech').textContent = j.tech || 'Unassigned';
   document.getElementById('sb-assigned').textContent = teamLabel(j);
   document.getElementById('sb-appointment').textContent = j.scheduled_at ? (formatShortDate(j.scheduled_at) + (ukTime(j.scheduled_at) ? ' at ' + fmt12(ukTime(j.scheduled_at)) + ' UK' : '')) : 'Not set';
@@ -2911,6 +2920,35 @@ async function ensurePushSubscription(force){
     await supabaseClient.from('push_subscriptions').upsert(
       { user_id: CURRENT_USER.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
   } catch(e){ console.error('push setup failed:', e); }
+}
+
+/* ---- extra tenants (the "+ Add tenant" rows) ---- */
+function extraTenantRowHtml(name, phone){
+  return '<div class="field-row extra-tenant-row">'
+    + '<div class="detail-field"><label>Tenant</label><input class="field-input et-name" placeholder="Tenant name" value="' + escHtml(name || '').replace(/"/g, '&quot;') + '"></div>'
+    + '<div class="detail-field"><label>Tenant Phone</label><div style="display:flex;gap:6px;"><input class="field-input et-phone" placeholder="+44..." value="' + escHtml(phone || '').replace(/"/g, '&quot;') + '"><button type="button" class="et-remove" title="Remove this tenant" onclick="this.closest(\'.extra-tenant-row\').remove()">&times;</button></div></div>'
+    + '</div>';
+}
+function renderExtraTenants(boxId, list){
+  const box = document.getElementById(boxId); if(!box) return;
+  box.innerHTML = (Array.isArray(list) ? list : []).map(t => extraTenantRowHtml(t.name, t.phone)).join('');
+}
+function addExtraTenantRow(boxId){
+  const box = document.getElementById(boxId); if(!box) return;
+  box.insertAdjacentHTML('beforeend', extraTenantRowHtml('', ''));
+  const rows = box.querySelectorAll('.et-name'); if(rows.length) rows[rows.length - 1].focus();
+}
+function readExtraTenants(boxId){
+  const box = document.getElementById(boxId); if(!box) return [];
+  return [...box.querySelectorAll('.extra-tenant-row')].map(r => ({
+    name: r.querySelector('.et-name').value.trim(),
+    phone: r.querySelector('.et-phone').value.trim() || null
+  })).filter(t => t.name || t.phone);
+}
+function tenantsSummaryHtml(j){
+  const all = [{ name: j.tenant, phone: j.tenant_phone }].concat(Array.isArray(j.extra_tenants) ? j.extra_tenants : []).filter(t => t.name || t.phone);
+  if(!all.length) return '&mdash;';
+  return all.map(t => escHtml(t.name || '') + (t.phone ? ' <span style="color:var(--muted)">' + escHtml(t.phone) + '</span>' : '')).join('<br>');
 }
 
 /* ---- notification sound (no file needed, a short two-note chime) ---- */
@@ -3527,6 +3565,7 @@ async function saveDetail(){
     external_job_id: document.getElementById('d-ticket-id-input').value.trim() || null,
     tenant: document.getElementById('d-tenant-input').value.trim() || null,
     tenant_phone: document.getElementById('d-tenant-phone-input').value.trim() || null,
+    extra_tenants: readExtraTenants('d-extra-tenants'),
     description: document.getElementById('d-desc-input').value.trim() || null,
     status: newStatus,
     scheduled_at: scheduledVal || null,
@@ -4469,6 +4508,8 @@ init();
         <div class="detail-field"><label>Tenant</label><input class="field-input" id="nj-tenant" placeholder="Tenant name"></div>
         <div class="detail-field"><label>Tenant Phone</label><input class="field-input" id="nj-tenant-phone" placeholder="+44..."></div>
       </div>
+      <div id="nj-extra-tenants"></div>
+      <button type="button" class="add-tenant-btn" onclick="addExtraTenantRow('nj-extra-tenants')">+ Add tenant</button>
       <div class="detail-field"><label>Description</label><textarea class="field-input" id="nj-description" rows="3" placeholder="What's the issue?"></textarea></div>
       <div class="field-row">
         <div class="detail-field">
