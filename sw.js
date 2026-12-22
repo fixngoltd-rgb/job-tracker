@@ -11,15 +11,16 @@ self.addEventListener('push', event => {
     silent: false,
     renotify: true,
     vibrate: [120, 60, 120],
-    data: { job_id: data.job_id || null }
+    data: { job_id: data.job_id || null, comment_id: data.comment_id || null }
   }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const jobId = event.notification.data && event.notification.data.job_id;
+  const commentId = event.notification.data && event.notification.data.comment_id;
   const base = self.registration.scope;
-  const url = base + 'board.html' + (jobId ? '?job=' + encodeURIComponent(jobId) : '');
+  const url = base + 'board.html' + (jobId ? '?job=' + encodeURIComponent(jobId) + (commentId ? '&comment=' + encodeURIComponent(commentId) : '') : '');
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) {
       if (c.url.indexOf('board.html') >= 0 && 'focus' in c) { c.navigate(url); return c.focus(); }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261222g">
+<meta name="app-build" content="20261222h">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -275,7 +275,9 @@ html[data-theme="dark"] .new-tag { color:#93c5fd; background:#1e3a5f; }
 .btn-secondary { background:#eef0f3; border-color:#eef0f3; }
 
 /* Comments */
-.comment-form { display:flex; flex-direction:column; gap:10px; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+.comment-form { display:flex; flex-direction:column; gap:10px; margin-bottom:6px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.chat-row.flash .chat-bubble { animation:chatflash 2.4s ease-out; }
+@keyframes chatflash { 0%,40% { box-shadow:0 0 0 3px #fbbf24; } 100% { box-shadow:0 0 0 0 transparent; } }
 .preview-strip { display:flex; gap:8px; flex-wrap:wrap; }
 .preview-item {
   position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden;
@@ -949,7 +951,6 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
       </div>
 
       <div class="tab-panel" id="panel-comments">
-        <div class="comment-list" id="comment-list"></div>
         <div class="comment-form">
           <div class="ac-wrap" id="c-author-wrap">
             <input class="field-input" id="c-author" placeholder="Your name" autocomplete="off">
@@ -964,6 +965,8 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
           <div class="preview-strip" id="c-preview-strip"></div>
           <button class="btn btn-primary" id="c-post-btn" style="align-self:flex-start;" onclick="addComment()">Post Comment</button>
         </div>
+        <div class="comment-list" id="comment-list"></div>
+        
       </div>
 
       <div class="save-row">
@@ -2825,7 +2828,11 @@ async function openNotif(id){
     supabaseClient.from('notifications').update({ read: true }).eq('id', id).then(() => {});
   }
   closeDrawers();
-  if(n.job_id) openDetail(n.job_id);
+  if(n.job_id){
+    if(n.comment_id) PENDING_COMMENT_FOCUS = n.comment_id;
+    openDetail(n.job_id);
+    if(['comment','reply','mention'].includes(n.kind)) switchTab('comments');
+  }
   if(n.kind === 'quote' && n.job_id && typeof openQuoteLinks === 'function') setTimeout(() => openQuoteLinks().then(() => { const r = QL && QL.reqs.filter(x => x.status === 'submitted').sort((x, y) => String(y.submitted_at).localeCompare(String(x.submitted_at)))[0]; if(r) qlView(r.id); }), 50);
 }
 
@@ -3031,8 +3038,13 @@ async function initNotifications(){
   if(NOTIF_TIMER) clearInterval(NOTIF_TIMER);
   NOTIF_TIMER = setInterval(() => { if(!document.hidden){ loadNotifs().then(() => { if(document.getElementById('notif-drawer').classList.contains('open')) renderNotifs(); }); } }, 20000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) loadNotifs(); });
-  const q = new URLSearchParams(location.search).get('job');
-  if(q && JOBS.find(j => j.id === q)) openDetail(q);
+  const qp = new URLSearchParams(location.search);
+  const q = qp.get('job');
+  if(q && JOBS.find(j => j.id === q)){
+    if(qp.get('comment')) PENDING_COMMENT_FOCUS = qp.get('comment');
+    openDetail(q);
+    if(qp.get('comment')) switchTab('comments');
+  }
 }
 
 /* ---- @mention picker in the comment box ---- */
@@ -3996,13 +4008,14 @@ async function toggleReaction(commentId, emoji){
 }
 let LAST_REACTIONS = {};
 let CHAT_LAST_JOB = null;
+let PENDING_COMMENT_FOCUS = null;
 
 async function loadComments(jobId, toBottom){
   const { data, error } = await supabaseClient
     .from('board_comments')
     .select('*')
     .eq('job_id', jobId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false });
 
   const list = document.getElementById('comment-list');
   if(error){
@@ -4083,10 +4096,13 @@ async function loadComments(jobId, toBottom){
       </div>
     `;
   }).join('');
-  if(toBottom || CHAT_LAST_JOB !== jobId){
-    CHAT_LAST_JOB = jobId;
-    const last = list.lastElementChild;
-    if(last) setTimeout(() => last.scrollIntoView({ block:'nearest' }), 30);
+  CHAT_LAST_JOB = jobId;
+  if(PENDING_COMMENT_FOCUS){
+    const el = document.getElementById('comment-' + PENDING_COMMENT_FOCUS);
+    PENDING_COMMENT_FOCUS = null;
+    if(el){ setTimeout(() => { el.scrollIntoView({ block:'center', behavior:'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2600); }, 80); }
+  } else if(toBottom){
+    list.scrollTop = 0;
   }
 }
 
