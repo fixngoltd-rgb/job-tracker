@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261222a">
+<meta name="app-build" content="20261222b">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -1477,10 +1477,10 @@ function applyRoleUI(){
     const teamFilter = document.getElementById('team-filter');
     if(teamFilter) teamFilter.style.display = 'none';
 
-    // Core job identity fields stay visible but locked.
+    // Address and ticket ID stay locked. The title is editable for whoever the job is assigned to, so a wrong title can be fixed.
     // Budget, category and cost to us are what whoever's doing the job can
     // actually adjust, so those stay editable for them.
-    ['d-title-input','d-address-input','d-ticket-id-input'].forEach(id => {
+    ['d-address-input','d-ticket-id-input'].forEach(id => {
       const el = document.getElementById(id);
       if(el){ el.readOnly = true; el.style.background = '#f1f5f9'; el.style.cursor = 'not-allowed'; }
     });
