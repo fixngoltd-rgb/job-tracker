@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261222b">
+<meta name="app-build" content="20261222c">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -275,7 +275,7 @@ html[data-theme="dark"] .new-tag { color:#93c5fd; background:#1e3a5f; }
 .btn-secondary { background:#eef0f3; border-color:#eef0f3; }
 
 /* Comments */
-.comment-form { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid var(--border); }
+.comment-form { display:flex; flex-direction:column; gap:10px; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
 .preview-strip { display:flex; gap:8px; flex-wrap:wrap; }
 .preview-item {
   position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden;
@@ -310,8 +310,37 @@ html[data-theme="dark"] .new-tag { color:#93c5fd; background:#1e3a5f; }
   font-size:0.75rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;
 }
 .attach-delete:hover { background:rgba(220,38,38,0.9); }
-.comment-list { display:flex; flex-direction:column; gap:14px; }
+.comment-list { display:flex; flex-direction:column; gap:4px; }
 .comment-item { background:#f8f9fb; border-radius:8px; padding:12px 14px; }
+/* chat layout: own messages right, everyone else left, one colour per person */
+.chat-day { align-self:center; font-size:0.7rem; font-weight:700; color:var(--muted2); background:var(--card); border:1px solid var(--border); border-radius:999px; padding:2px 12px; margin:10px 0 6px; }
+.chat-row { display:flex; flex-direction:column; max-width:84%; margin-top:6px; }
+.chat-row.me { align-self:flex-end; align-items:flex-end; }
+.chat-row.other { align-self:flex-start; align-items:flex-start; }
+.chat-bubble { background:var(--cb,#eef2f7); color:#0f172a; border-radius:16px; padding:8px 12px 6px; max-width:100%; word-break:break-word; box-shadow:0 1px 1px rgba(15,23,42,.06); }
+.chat-row.me .chat-bubble { border-bottom-right-radius:4px; }
+.chat-row.other .chat-bubble { border-bottom-left-radius:4px; border-left:3px solid var(--cf,#64748b); }
+.chat-name { font-size:0.75rem; font-weight:800; color:var(--cf,#334155); margin-bottom:2px; }
+.chat-bubble .comment-text { font-size:0.9rem; }
+.chat-time { font-size:0.66rem; color:#64748b; margin-top:3px; text-align:right; }
+.chat-bubble .cm-reply-of { background:rgba(255,255,255,.55); border-left:3px solid var(--cf,#2563eb); border-radius:6px; padding:3px 8px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; color:#334155; }
+.chat-bubble .mention { color:#1d4ed8; }
+.chat-reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; }
+.chat-react { border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:999px; padding:1px 8px; font-size:0.78rem; cursor:pointer; font-family:'Inter',sans-serif; line-height:1.6; }
+.chat-react.mine { background:#dbeafe; border-color:#60a5fa; color:#1e3a8a; font-weight:700; }
+.chat-actions { display:flex; gap:2px; align-items:center; margin-top:2px; opacity:0; transition:opacity .12s; }
+.chat-row:hover .chat-actions, .chat-row:focus-within .chat-actions { opacity:1; }
+@media (hover:none){ .chat-actions { opacity:1; } }
+.chat-actions .cm-act { min-height:0; padding:1px 6px; font-size:0.8rem; border:none; background:none; border-radius:6px; font-weight:600; color:var(--muted); }
+.chat-actions .cm-act .cm-lbl { display:inline; font-size:0.72rem; }
+.chat-actions .cm-act:hover { background:rgba(100,116,139,.15); }
+.chat-actions .cm-act.cm-del { color:#dc2626; border:none; }
+html[data-theme="dark"] .chat-bubble { background:#1c2430; color:#e6e9ee; box-shadow:none; }
+html[data-theme="dark"] .chat-row.me .chat-bubble { background:#1e3a8a; }
+html[data-theme="dark"] .chat-time { color:#9aa5b1; }
+html[data-theme="dark"] .chat-bubble .cm-reply-of { background:rgba(0,0,0,.25); color:#cbd5e1; }
+html[data-theme="dark"] .chat-bubble .mention { color:#93c5fd; }
+html[data-theme="dark"] .chat-react.mine { background:#1e3a8a; color:#dbeafe; }
 .comment-author { font-weight:700; font-size:0.85rem; margin-bottom:2px; }
 .comment-time { font-size:0.72rem; color:var(--muted2); margin-bottom:6px; }
 .comment-text { font-size:0.88rem; line-height:1.5; white-space:pre-wrap; }
@@ -905,6 +934,7 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
       </div>
 
       <div class="tab-panel" id="panel-comments">
+        <div class="comment-list" id="comment-list"></div>
         <div class="comment-form">
           <div class="ac-wrap" id="c-author-wrap">
             <input class="field-input" id="c-author" placeholder="Your name" autocomplete="off">
@@ -919,7 +949,6 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
           <div class="preview-strip" id="c-preview-strip"></div>
           <button class="btn btn-primary" id="c-post-btn" style="align-self:flex-start;" onclick="addComment()">Post Comment</button>
         </div>
-        <div class="comment-list" id="comment-list"></div>
       </div>
 
       <div class="save-row">
@@ -3837,12 +3866,42 @@ function clearReply(){
   const bar = document.getElementById('c-reply-bar'); if(bar) bar.style.display = 'none';
 }
 
-async function loadComments(jobId){
+const CHAT_COLORS = [['#fde8e8','#b91c1c'],['#dcf5e7','#047857'],['#fef3c7','#92400e'],['#ede9fe','#6d28d9'],['#cffafe','#0e7490'],['#fce7f3','#be185d'],['#e0e7ff','#3730a3'],['#ffedd5','#c2410c']];
+function chatColor(name){
+  let h = 0; const n = String(name || '').trim().toLowerCase();
+  for(let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+  return CHAT_COLORS[h % CHAT_COLORS.length];
+}
+const CHAT_EMOJIS = ['\u{1F44D}','\u2705','\u2764\uFE0F','\u{1F602}'];
+function chatDayLabel(d){
+  const a = new Date(d); a.setHours(0,0,0,0);
+  const t = new Date(); t.setHours(0,0,0,0);
+  const diff = Math.round((t - a) / 86400000);
+  if(diff === 0) return 'Today';
+  if(diff === 1) return 'Yesterday';
+  return new Date(d).toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+}
+async function toggleReaction(commentId, emoji){
+  if(!CURRENT_USER) return;
+  const mine = (LAST_REACTIONS[commentId] || []).some(r => r.user_id === CURRENT_USER.id && r.emoji === emoji);
+  let error;
+  if(mine){
+    ({ error } = await supabaseClient.from('comment_reactions').delete().eq('comment_id', commentId).eq('user_id', CURRENT_USER.id).eq('emoji', emoji));
+  } else {
+    ({ error } = await supabaseClient.from('comment_reactions').insert({ comment_id: commentId, user_id: CURRENT_USER.id, emoji }));
+  }
+  if(error){ alert('Could not react: ' + error.message); return; }
+  loadComments(currentDetailId);
+}
+let LAST_REACTIONS = {};
+let CHAT_LAST_JOB = null;
+
+async function loadComments(jobId, toBottom){
   const { data, error } = await supabaseClient
     .from('board_comments')
     .select('*')
     .eq('job_id', jobId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: true });
 
   const list = document.getElementById('comment-list');
   if(error){
@@ -3856,19 +3915,27 @@ async function loadComments(jobId){
 
   LAST_COMMENTS = data;
   const commentIds = data.map(c => c.id);
-  const { data: attachData } = await supabaseClient
-    .from('comment_attachments')
-    .select('*')
-    .in('comment_id', commentIds);
+  const [{ data: attachData }, { data: reactData }] = await Promise.all([
+    supabaseClient.from('comment_attachments').select('*').in('comment_id', commentIds),
+    supabaseClient.from('comment_reactions').select('*').in('comment_id', commentIds)
+  ]);
 
   const attachByComment = {};
   (attachData || []).forEach(a => {
     if(!attachByComment[a.comment_id]) attachByComment[a.comment_id] = [];
     attachByComment[a.comment_id].push(a);
   });
+  LAST_REACTIONS = {};
+  (reactData || []).forEach(r => { (LAST_REACTIONS[r.comment_id] = LAST_REACTIONS[r.comment_id] || []).push(r); });
 
+  const myName = CURRENT_USER ? String(CURRENT_USER.name || '').trim().toLowerCase() : '';
+  let lastDay = '';
   list.innerHTML = data.map(c => {
-    const time = new Date(c.created_at).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+    const dt = new Date(c.created_at);
+    const time = dt.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+    const dayKey = dt.toDateString();
+    const dayHtml = dayKey !== lastDay ? `<div class="chat-day">${escHtml(chatDayLabel(dt))}</div>` : '';
+    lastDay = dayKey;
     let attachments = attachByComment[c.id] || [];
     // Backward-compat: older comments stored a single file directly on the row
     if(c.file_url && !attachments.length){
@@ -3876,23 +3943,41 @@ async function loadComments(jobId){
     }
     const canDeleteThisComment = CURRENT_USER && (CURRENT_USER.role === 'admin' || c.author_user_id === CURRENT_USER.id);
     const canEditThisComment = canDeleteThisComment; // admins can edit any comment; everyone else only their own
-    return `
-      <div class="comment-item" id="comment-${c.id}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-          <div class="comment-author">${escHtml(c.author)}</div>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <button class="cm-act" onclick="replyToComment('${c.id}')" title="Reply">&#8617;<span class="cm-lbl"> Reply</span></button>
-            ${canEditThisComment ? `<button class="cm-act" onclick="startEditComment('${c.id}')" title="Edit comment">&#9998;<span class="cm-lbl"> Edit</span></button>` : ''}
-            ${canDeleteThisComment ? `<button class="cm-act cm-del" onclick="deleteComment('${c.id}')" title="Delete comment">&times;<span class="cm-lbl"> Delete</span></button>` : ''}
-          </div>
+    const isMe = CURRENT_USER && (c.author_user_id ? c.author_user_id === CURRENT_USER.id : String(c.author || '').trim().toLowerCase() === myName);
+    const col = chatColor(c.author);
+    const pc = c.reply_to ? data.find(x => x.id === c.reply_to) : null;
+    const reacts = LAST_REACTIONS[c.id] || [];
+    const chips = CHAT_EMOJIS.map(e => {
+      const rs = reacts.filter(r => r.emoji === e);
+      if(!rs.length) return '';
+      const mine = CURRENT_USER && rs.some(r => r.user_id === CURRENT_USER.id);
+      return `<button class="chat-react${mine ? ' mine' : ''}" onclick="toggleReaction('${c.id}','${e}')">${e} ${rs.length}</button>`;
+    }).join('');
+    const quick = CHAT_EMOJIS.map(e => `<button class="cm-act" onclick="toggleReaction('${c.id}','${e}')" title="React">${e}</button>`).join('');
+    return `${dayHtml}
+      <div class="chat-row ${isMe ? 'me' : 'other'}" id="comment-${c.id}">
+        <div class="chat-bubble" style="--cb:${isMe ? '#d6e4ff' : col[0]};--cf:${col[1]}">
+          ${isMe ? '' : `<div class="chat-name">${escHtml(c.author)}</div>`}
+          ${pc ? `<div class="cm-reply-of">&#8617; ${escHtml(pc.author)}: ${escHtml(String(pc.message).slice(0, 80))}</div>` : ''}
+          <div class="comment-text" id="comment-text-${c.id}">${escHtml(c.message).replace(/(^|\s)@([A-Za-z]+)/g, '$1<span class="mention">@$2</span>')}</div>
+          ${renderAttachmentGrid(attachments, c.id)}
+          <div class="chat-time">${time}</div>
         </div>
-        <div class="comment-time">${time}</div>
-        ${(() => { const pc = c.reply_to ? data.find(x => x.id === c.reply_to) : null; return pc ? `<div class="cm-reply-of">&#8617; ${escHtml(pc.author)}: ${escHtml(String(pc.message).slice(0, 80))}</div>` : ''; })()}
-        <div class="comment-text" id="comment-text-${c.id}">${escHtml(c.message).replace(/(^|\s)@([A-Za-z]+)/g, '$1<span class="mention">@$2</span>')}</div>
-        ${renderAttachmentGrid(attachments, c.id)}
+        ${chips ? `<div class="chat-reacts">${chips}</div>` : ''}
+        <div class="chat-actions">
+          ${quick}
+          <button class="cm-act" onclick="replyToComment('${c.id}')" title="Reply">&#8617;<span class="cm-lbl"> Reply</span></button>
+          ${canEditThisComment ? `<button class="cm-act" onclick="startEditComment('${c.id}')" title="Edit comment">&#9998;<span class="cm-lbl"> Edit</span></button>` : ''}
+          ${canDeleteThisComment ? `<button class="cm-act cm-del" onclick="deleteComment('${c.id}')" title="Delete comment">&times;<span class="cm-lbl"> Delete</span></button>` : ''}
+        </div>
       </div>
     `;
   }).join('');
+  if(toBottom || CHAT_LAST_JOB !== jobId){
+    CHAT_LAST_JOB = jobId;
+    const last = list.lastElementChild;
+    if(last) setTimeout(() => last.scrollIntoView({ block:'nearest' }), 30);
+  }
 }
 
 function startEditComment(commentId){
@@ -4001,7 +4086,7 @@ async function addComment(){
   document.getElementById('c-message').value = '';
   pendingFiles = [];
   renderPreviewStrip();
-  loadComments(currentDetailId);
+  loadComments(currentDetailId, true);
   resetButton();
 }
 
