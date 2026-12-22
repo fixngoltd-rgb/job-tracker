@@ -8,6 +8,9 @@ self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification(data.title || 'Fix & Go', {
     body: data.body || '',
     tag: 'n-' + Date.now(),
+    silent: false,
+    renotify: true,
+    vibrate: [120, 60, 120],
     data: { job_id: data.job_id || null }
   }));
 });

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261222d">
+<meta name="app-build" content="20261222f">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -312,35 +312,39 @@ html[data-theme="dark"] .new-tag { color:#93c5fd; background:#1e3a5f; }
 .attach-delete:hover { background:rgba(220,38,38,0.9); }
 .comment-list { display:flex; flex-direction:column; gap:4px; }
 .comment-item { background:#f8f9fb; border-radius:8px; padding:12px 14px; }
-/* chat layout: own messages right, everyone else left, one colour per person */
-.chat-day { align-self:center; font-size:0.7rem; font-weight:700; color:var(--muted2); background:var(--card); border:1px solid var(--border); border-radius:999px; padding:2px 12px; margin:10px 0 6px; }
-.chat-row { display:flex; flex-direction:column; max-width:84%; margin-top:6px; }
-.chat-row.me { align-self:flex-end; align-items:flex-end; }
-.chat-row.other { align-self:flex-start; align-items:flex-start; }
-.chat-bubble { background:#f5f6f8; background:color-mix(in srgb, var(--cf,#64748b) 6%, #ffffff); color:#0f172a; border-radius:16px; padding:8px 12px 6px; max-width:100%; word-break:break-word; box-shadow:0 1px 1px rgba(15,23,42,.06); }
-.chat-row.me .chat-bubble { border-bottom-right-radius:4px; background:#eef3fb; }
-.chat-row.other .chat-bubble { border-bottom-left-radius:4px; border-left:3px solid var(--cf,#64748b); }
-.chat-name { font-size:0.75rem; font-weight:800; color:var(--cf,#334155); margin-bottom:2px; }
-.chat-bubble .comment-text { font-size:0.9rem; }
-.chat-time { font-size:0.66rem; color:#64748b; margin-top:3px; text-align:right; }
-.chat-bubble .cm-reply-of { background:rgba(255,255,255,.7); border-left:3px solid var(--cf,#2563eb); border-radius:6px; padding:3px 8px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; color:#334155; }
-.chat-bubble .mention { color:#1d4ed8; }
-.chat-reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; }
+/* chat layout: neutral bubbles, coloured initials avatar per person, own messages on the right */
+.chat-day { align-self:center; font-size:0.72rem; color:var(--muted2); margin:14px 0 2px; }
+.chat-row { display:flex; gap:10px; margin-top:12px; align-items:flex-start; }
+.chat-row.cont { margin-top:3px; }
+.chat-row.me { justify-content:flex-end; }
+.chat-av { width:30px; height:30px; border-radius:50%; background:var(--cb,#eef2f7); color:var(--cf,#334155); font-size:0.72rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; }
+.chat-av.ghost { visibility:hidden; }
+.chat-col { display:flex; flex-direction:column; max-width:78%; min-width:0; }
+.chat-row.me .chat-col { align-items:flex-end; }
+.chat-head { font-size:0.74rem; color:var(--muted); margin-bottom:3px; }
+.chat-head b { color:var(--text); font-weight:700; margin-right:6px; }
+.chat-bubble { background:#f1f3f6; color:#0f172a; border-radius:4px 14px 14px 14px; padding:8px 12px; font-size:0.9rem; line-height:1.5; word-break:break-word; }
+.chat-row.cont .chat-bubble { border-radius:14px; }
+.chat-row.me .chat-bubble { background:#e3edfd; border-radius:14px 4px 14px 14px; }
+.chat-bubble .comment-text { font-size:0.9rem; line-height:1.5; }
+.chat-bubble .cm-reply-of { border-left:2px solid #94a3b8; border-radius:0; padding:1px 8px; margin:0 0 5px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#64748b; font-size:0.76rem; }
+.chat-bubble .mention { color:#1d4ed8; font-weight:700; }
+.chat-reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
 .chat-react { border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:999px; padding:1px 8px; font-size:0.78rem; cursor:pointer; font-family:'Inter',sans-serif; line-height:1.6; }
-.chat-react.mine { background:#dbeafe; border-color:#60a5fa; color:#1e3a8a; font-weight:700; }
+.chat-react.mine { background:#e3edfd; border-color:#93c5fd; color:#1e3a8a; }
 .chat-actions { display:flex; gap:2px; align-items:center; margin-top:2px; opacity:0; transition:opacity .12s; }
 .chat-row:hover .chat-actions, .chat-row:focus-within .chat-actions { opacity:1; }
 @media (hover:none){ .chat-actions { opacity:1; } }
-.chat-actions .cm-act { min-height:0; padding:1px 6px; font-size:0.8rem; border:none; background:none; border-radius:6px; font-weight:600; color:var(--muted); }
+.chat-actions .cm-act { min-height:0; padding:1px 6px; font-size:0.85rem; border:none; background:none; border-radius:6px; font-weight:600; color:var(--muted); }
 .chat-actions .cm-act .cm-lbl { display:inline; font-size:0.72rem; }
 .chat-actions .cm-act:hover { background:rgba(100,116,139,.15); }
 .chat-actions .cm-act.cm-del { color:#dc2626; border:none; }
-html[data-theme="dark"] .chat-bubble { background:#1c2430; background:color-mix(in srgb, var(--cf,#64748b) 10%, #1a2028); color:#e6e9ee; box-shadow:none; }
-html[data-theme="dark"] .chat-row.me .chat-bubble { background:#1e2a44; }
-html[data-theme="dark"] .chat-time { color:#9aa5b1; }
-html[data-theme="dark"] .chat-bubble .cm-reply-of { background:rgba(0,0,0,.25); color:#cbd5e1; }
+html[data-theme="dark"] .chat-bubble { background:#1f2733; color:#e6e9ee; }
+html[data-theme="dark"] .chat-row.me .chat-bubble { background:#1e2d4d; }
+html[data-theme="dark"] .chat-av { background:color-mix(in srgb, var(--cf,#64748b) 28%, #1a2028); color:#e6e9ee; }
+html[data-theme="dark"] .chat-bubble .cm-reply-of { color:#9aa5b1; border-left-color:#64748b; }
 html[data-theme="dark"] .chat-bubble .mention { color:#93c5fd; }
-html[data-theme="dark"] .chat-react.mine { background:#1e3a8a; color:#dbeafe; }
+html[data-theme="dark"] .chat-react.mine { background:#1e2d4d; color:#dbeafe; border-color:#3b5b9a; }
 .comment-author { font-weight:700; font-size:0.85rem; margin-bottom:2px; }
 .comment-time { font-size:0.72rem; color:var(--muted2); margin-bottom:6px; }
 .comment-text { font-size:0.88rem; line-height:1.5; white-space:pre-wrap; }
@@ -475,6 +479,9 @@ html[data-theme="dark"] .ad-age.bad { color:#f87171; }
 #today-drawer, #myday-drawer, #notif-drawer, #notes-drawer { position:fixed; top:0; right:0; bottom:0; width:430px; max-width:100vw; background:var(--bg); border-left:1px solid var(--border); z-index:100;
   transform:translateX(100%); transition:transform .2s ease; display:flex; flex-direction:column; }
 #today-drawer.open, #myday-drawer.open, #notif-drawer.open, #notes-drawer.open { transform:translateX(0); box-shadow:-4px 0 24px rgba(0,0,0,0.25); }
+#push-banner { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; padding:8px 14px; background:#e3edfd; color:#1e3a8a; font-size:0.85rem; font-weight:600; border-bottom:1px solid #bfd3f5; font-family:'Inter',sans-serif; text-align:center; }
+#push-banner button { background:#2563eb; color:#fff; border:none; border-radius:7px; padding:7px 14px; font-weight:700; font-size:0.85rem; cursor:pointer; font-family:'Inter',sans-serif; }
+html[data-theme="dark"] #push-banner { background:#1e2d4d; color:#dbeafe; border-bottom-color:#2d3f66; }
 #bell-btn, #myday-btn, #notes-btn { position:relative; background:#374151; color:#fff; border:1px solid #4b5563; padding:9px 12px; border-radius:7px; font-weight:700; font-size:0.88rem; cursor:pointer; font-family:'Inter',sans-serif; white-space:nowrap; }
 #bell-badge, .nav-badge { display:none; position:absolute; top:-7px; right:-7px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#dc2626; color:#fff; font-size:0.7rem; font-weight:800; line-height:19px; text-align:center; }
 .nt-item { display:flex; gap:10px; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:6px; cursor:pointer; }
@@ -674,6 +681,8 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
   <div id="uk-clock" title="Current UK time" style="color:#e5e7eb;font-size:0.85rem;font-weight:700;white-space:nowrap;line-height:1.15;text-align:right;font-family:'Inter',sans-serif;"></div>
 </div>
 
+<div id="push-banner" style="display:none"><span id="push-banner-txt">Turn on notifications to get pinged for new messages, mentions and jobs, even when the board is closed.</span><button type="button" id="push-banner-btn" onclick="enablePush()">Turn on notifications</button></div>
+
 <div id="side-overlay" onclick="toggleSideMenu(false)"></div>
 <nav id="side-menu" aria-label="Menu">
   <div class="sm-head"><span class="sm-title">Menu</span><button class="sm-close" onclick="toggleSideMenu(false)" aria-label="Close menu">&times;</button></div>
@@ -713,6 +722,7 @@ html[data-theme="dark"] [style*="color:#1f2937"], html[data-theme="dark"] [style
     <div class="nt-actions">
       <button onclick="markAllNotifsRead()">Mark all read</button>
       <button class="primary" id="nt-push-btn" onclick="enablePush()" style="display:none">Turn on pop-up alerts</button>
+      <button id="nt-sound-btn" onclick="toggleNotifSound()">Sound: on</button>
     </div>
     <div class="td-prog" id="nt-push-note"></div>
   </div>
@@ -2859,16 +2869,34 @@ function b64ToU8(s){
 }
 function refreshPushUi(){
   const btn = document.getElementById('nt-push-btn'), note = document.getElementById('nt-push-note');
-  if(!btn || !note) return;
-  if(!pushSupported()){ btn.style.display = 'none'; note.textContent = 'Pop-up alerts are not available in this browser. On iPhone, add the board to your Home Screen first.'; return; }
-  if(Notification.permission === 'granted'){ btn.style.display = 'none'; note.textContent = 'Pop-up alerts are on for this device.'; }
-  else if(Notification.permission === 'denied'){ btn.style.display = 'none'; note.textContent = 'Pop-up alerts are blocked. Allow notifications for this site in your browser settings.'; }
-  else { btn.style.display = ''; note.textContent = 'Turn on pop-up alerts to be pinged even when the board is closed.'; }
+  const ban = document.getElementById('push-banner'), bbtn = document.getElementById('push-banner-btn'), btxt = document.getElementById('push-banner-txt');
+  let state = 'default';
+  if(!pushSupported()) state = 'unsupported';
+  else if(Notification.permission === 'granted') state = 'on';
+  else if(Notification.permission === 'denied') state = 'blocked';
+  if(btn && note){
+    if(state === 'unsupported'){ btn.style.display = 'none'; note.textContent = 'Pop-up alerts are not available in this browser. On iPhone, add the board to your Home Screen first.'; }
+    else if(state === 'on'){ btn.style.display = 'none'; note.textContent = 'Pop-up alerts are on for this device.'; }
+    else if(state === 'blocked'){ btn.style.display = 'none'; note.textContent = 'Pop-up alerts are blocked. Allow notifications for this site in your browser settings.'; }
+    else { btn.style.display = ''; note.textContent = 'Turn on pop-up alerts to be pinged even when the board is closed.'; }
+  }
+  if(ban){
+    if(state === 'on'){ ban.style.display = 'none'; }
+    else {
+      ban.style.display = 'flex';
+      if(state === 'default'){ btxt.textContent = 'Turn on notifications to get pinged for new messages, mentions and jobs, even when the board is closed.'; bbtn.style.display = ''; }
+      else if(state === 'blocked'){ btxt.textContent = 'Notifications are blocked for this site. Click the padlock next to the address bar, set Notifications to Allow, then refresh.'; bbtn.style.display = 'none'; }
+      else { btxt.textContent = 'Notifications are not available in this browser. On iPhone, add the board to your Home Screen first, then open it from there.'; bbtn.style.display = 'none'; }
+    }
+  }
 }
 async function enablePush(){
   if(!pushSupported()){ refreshPushUi(); return; }
   const perm = await Notification.requestPermission();
-  if(perm === 'granted') await ensurePushSubscription(true);
+  if(perm === 'granted'){
+    await ensurePushSubscription(true);
+    try { new Notification('Notifications are on', { body: 'You will now be pinged for new messages, mentions and jobs.' }); } catch(e){}
+  }
   refreshPushUi();
 }
 async function ensurePushSubscription(force){
@@ -2884,6 +2912,37 @@ async function ensurePushSubscription(force){
       { user_id: CURRENT_USER.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
   } catch(e){ console.error('push setup failed:', e); }
 }
+
+/* ---- notification sound (no file needed, a short two-note chime) ---- */
+let AUDIO_CTX = null;
+function soundOn(){ try { return localStorage.getItem('notif-sound') !== 'off'; } catch(e){ return true; } }
+function refreshSoundBtn(){ const b = document.getElementById('nt-sound-btn'); if(b) b.textContent = 'Sound: ' + (soundOn() ? 'on' : 'off'); }
+function toggleNotifSound(){
+  try { localStorage.setItem('notif-sound', soundOn() ? 'off' : 'on'); } catch(e){}
+  refreshSoundBtn();
+  if(soundOn()) playChime();
+}
+function playChime(){
+  try {
+    if(!soundOn()) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    if(!AUDIO_CTX) AUDIO_CTX = new AC();
+    if(AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
+    const t0 = AUDIO_CTX.currentTime;
+    [[880, 0], [1318.5, 0.14]].forEach(([f, d]) => {
+      const o = AUDIO_CTX.createOscillator(), g = AUDIO_CTX.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.35);
+      o.connect(g); g.connect(AUDIO_CTX.destination);
+      o.start(t0 + d); o.stop(t0 + d + 0.4);
+    });
+  } catch(e){}
+}
+['click','keydown','touchstart'].forEach(ev => document.addEventListener(ev, function unlock(){
+  try { const AC = window.AudioContext || window.webkitAudioContext; if(AC && !AUDIO_CTX) AUDIO_CTX = new AC(); if(AUDIO_CTX && AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume(); } catch(e){}
+}, { once: true, passive: true }));
 
 function liveToast(html, onclick, ms){
   let box = document.getElementById('live-toast');
@@ -2904,6 +2963,7 @@ function startNotifRealtime(){
         if(!NOTIFS.find(x => x.id === n.id)) NOTIFS.unshift(n);
         setBadges(NOTIFS.filter(x => !x.read).length);
         if(document.getElementById('notif-drawer').classList.contains('open')) renderNotifs();
+        playChime();
         liveToast('<b>' + escHtml(n.title) + '</b>' + escHtml((n.body || '').slice(0, 120)), () => openNotif(n.id));
       })
       .subscribe(status => { if(status === 'SUBSCRIBED') loadNotifs(); });
@@ -2926,6 +2986,8 @@ async function initNotifications(){
   await loadUserDirectory();
   await loadNotifs();
   ensurePushSubscription(false);
+  refreshPushUi();
+  refreshSoundBtn();
   startNotifRealtime();
   maybeAskPushPermission();
   if(NOTIF_TIMER) clearInterval(NOTIF_TIMER);
@@ -3929,12 +3991,13 @@ async function loadComments(jobId, toBottom){
   (reactData || []).forEach(r => { (LAST_REACTIONS[r.comment_id] = LAST_REACTIONS[r.comment_id] || []).push(r); });
 
   const myName = CURRENT_USER ? String(CURRENT_USER.name || '').trim().toLowerCase() : '';
-  let lastDay = '';
+  let lastDay = '', prev = null;
   list.innerHTML = data.map(c => {
     const dt = new Date(c.created_at);
     const time = dt.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
     const dayKey = dt.toDateString();
-    const dayHtml = dayKey !== lastDay ? `<div class="chat-day">${escHtml(chatDayLabel(dt))}</div>` : '';
+    const newDay = dayKey !== lastDay;
+    const dayHtml = newDay ? `<div class="chat-day">${escHtml(chatDayLabel(dt))}</div>` : '';
     lastDay = dayKey;
     let attachments = attachByComment[c.id] || [];
     // Backward-compat: older comments stored a single file directly on the row
@@ -3945,6 +4008,10 @@ async function loadComments(jobId, toBottom){
     const canEditThisComment = canDeleteThisComment; // admins can edit any comment; everyone else only their own
     const isMe = CURRENT_USER && (c.author_user_id ? c.author_user_id === CURRENT_USER.id : String(c.author || '').trim().toLowerCase() === myName);
     const col = chatColor(c.author);
+    const sameAuthor = prev && String(prev.author || '').trim().toLowerCase() === String(c.author || '').trim().toLowerCase();
+    const cont = !newDay && sameAuthor && !c.reply_to && (dt - new Date(prev.created_at)) < 5 * 60000;
+    prev = c;
+    const initials = String(c.author || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
     const pc = c.reply_to ? data.find(x => x.id === c.reply_to) : null;
     const reacts = LAST_REACTIONS[c.id] || [];
     const chips = CHAT_EMOJIS.map(e => {
@@ -3954,21 +4021,25 @@ async function loadComments(jobId, toBottom){
       return `<button class="chat-react${mine ? ' mine' : ''}" onclick="toggleReaction('${c.id}','${e}')">${e} ${rs.length}</button>`;
     }).join('');
     const quick = CHAT_EMOJIS.map(e => `<button class="cm-act" onclick="toggleReaction('${c.id}','${e}')" title="React">${e}</button>`).join('');
+    const head = cont ? '' : `<div class="chat-head">${isMe ? '' : `<b>${escHtml(c.author)}</b>`}${time}</div>`;
+    const avatar = isMe ? '' : `<div class="chat-av${cont ? ' ghost' : ''}" style="--cb:${col[0]};--cf:${col[1]}" aria-hidden="true">${escHtml(initials)}</div>`;
     return `${dayHtml}
-      <div class="chat-row ${isMe ? 'me' : 'other'}" id="comment-${c.id}">
-        <div class="chat-bubble" style="--cb:${isMe ? '#d6e4ff' : col[0]};--cf:${col[1]}">
-          ${isMe ? '' : `<div class="chat-name">${escHtml(c.author)}</div>`}
-          ${pc ? `<div class="cm-reply-of">&#8617; ${escHtml(pc.author)}: ${escHtml(String(pc.message).slice(0, 80))}</div>` : ''}
-          <div class="comment-text" id="comment-text-${c.id}">${escHtml(c.message).replace(/(^|\s)@([A-Za-z]+)/g, '$1<span class="mention">@$2</span>')}</div>
-          ${renderAttachmentGrid(attachments, c.id)}
-          <div class="chat-time">${time}</div>
-        </div>
-        ${chips ? `<div class="chat-reacts">${chips}</div>` : ''}
-        <div class="chat-actions">
-          ${quick}
-          <button class="cm-act" onclick="replyToComment('${c.id}')" title="Reply">&#8617;<span class="cm-lbl"> Reply</span></button>
-          ${canEditThisComment ? `<button class="cm-act" onclick="startEditComment('${c.id}')" title="Edit comment">&#9998;<span class="cm-lbl"> Edit</span></button>` : ''}
-          ${canDeleteThisComment ? `<button class="cm-act cm-del" onclick="deleteComment('${c.id}')" title="Delete comment">&times;<span class="cm-lbl"> Delete</span></button>` : ''}
+      <div class="chat-row ${isMe ? 'me' : 'other'}${cont ? ' cont' : ''}" id="comment-${c.id}">
+        ${avatar}
+        <div class="chat-col">
+          ${head}
+          <div class="chat-bubble" title="${time}">
+            ${pc ? `<div class="cm-reply-of">&#8617; ${escHtml(pc.author)}: ${escHtml(String(pc.message).slice(0, 80))}</div>` : ''}
+            <div class="comment-text" id="comment-text-${c.id}">${escHtml(c.message).replace(/(^|\s)@([A-Za-z]+)/g, '$1<span class="mention">@$2</span>')}</div>
+            ${renderAttachmentGrid(attachments, c.id)}
+          </div>
+          ${chips ? `<div class="chat-reacts">${chips}</div>` : ''}
+          <div class="chat-actions">
+            ${quick}
+            <button class="cm-act" onclick="replyToComment('${c.id}')" title="Reply">&#8617;<span class="cm-lbl"> Reply</span></button>
+            ${canEditThisComment ? `<button class="cm-act" onclick="startEditComment('${c.id}')" title="Edit comment">&#9998;<span class="cm-lbl"> Edit</span></button>` : ''}
+            ${canDeleteThisComment ? `<button class="cm-act cm-del" onclick="deleteComment('${c.id}')" title="Delete comment">&times;<span class="cm-lbl"> Delete</span></button>` : ''}
+          </div>
         </div>
       </div>
     `;
