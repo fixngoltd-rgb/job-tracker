@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-build" content="20261222h">
+<meta name="app-build" content="20261223a">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>
 /* Self-update: phones keep an old copy of this page. On open, compare our build stamp with the live file and reload once if it is newer.
@@ -334,9 +334,9 @@ html[data-theme="dark"] .new-tag { color:#93c5fd; background:#1e3a5f; }
 .chat-reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
 .chat-react { border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:999px; padding:1px 8px; font-size:0.78rem; cursor:pointer; font-family:'Inter',sans-serif; line-height:1.6; }
 .chat-react.mine { background:#e3edfd; border-color:#93c5fd; color:#1e3a8a; }
-.chat-actions { display:flex; gap:2px; align-items:center; margin-top:2px; opacity:0; transition:opacity .12s; }
-.chat-row:hover .chat-actions, .chat-row:focus-within .chat-actions { opacity:1; }
-@media (hover:none){ .chat-actions { opacity:1; } }
+.chat-actions { display:none; gap:2px; align-items:center; margin-top:2px; }
+.chat-row.open .chat-actions { display:flex; }
+@media (hover:hover){ .chat-row:hover .chat-actions, .chat-row:focus-within .chat-actions { display:flex; } }
 .chat-actions .cm-act { min-height:0; padding:1px 6px; font-size:0.85rem; border:none; background:none; border-radius:6px; font-weight:600; color:var(--muted); }
 .chat-actions .cm-act .cm-lbl { display:inline; font-size:0.72rem; }
 .chat-actions .cm-act:hover { background:rgba(100,116,139,.15); }
@@ -3994,6 +3994,13 @@ function chatDayLabel(d){
   if(diff === 1) return 'Yesterday';
   return new Date(d).toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
 }
+function toggleChatActions(id){
+  const row = document.getElementById('comment-' + id);
+  if(!row) return;
+  const was = row.classList.contains('open');
+  document.querySelectorAll('.chat-row.open').forEach(r => r.classList.remove('open'));
+  if(!was) row.classList.add('open');
+}
 async function toggleReaction(commentId, emoji){
   if(!CURRENT_USER) return;
   const mine = (LAST_REACTIONS[commentId] || []).some(r => r.user_id === CURRENT_USER.id && r.emoji === emoji);
@@ -4080,7 +4087,7 @@ async function loadComments(jobId, toBottom){
         ${avatar}
         <div class="chat-col">
           ${head}
-          <div class="chat-bubble" title="${time}">
+          <div class="chat-bubble" title="${time}" onclick="toggleChatActions('${c.id}')">
             ${pc ? `<div class="cm-reply-of">&#8617; ${escHtml(pc.author)}: ${escHtml(String(pc.message).slice(0, 80))}</div>` : ''}
             <div class="comment-text" id="comment-text-${c.id}">${escHtml(c.message).replace(/(^|\s)@([A-Za-z]+)/g, '$1<span class="mention">@$2</span>')}</div>
             ${renderAttachmentGrid(attachments, c.id)}
